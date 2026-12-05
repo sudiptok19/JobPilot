@@ -1,0 +1,108 @@
+# Master resume: everything you have ever done, in one place.
+#
+# Copy this file to data/master_resume.yaml (which is gitignored) and replace the
+# sample content with your own. Check it with:  uv run jobpilot resume check
+#
+# Rules of thumb
+# - Write MORE bullets than fit on one page: 4-6 per project, each showing a
+#   different skill. The tailor picks the best 2-3 for each job.
+# - Every bullet needs an id that is unique across the whole file.
+# - tags are the skills a bullet proves. They drive matching against job descriptions.
+# - priority: 1 = your strongest bullet, 3 = filler.
+# - Dates: 2026, 2026-08 or present.
+# - Only write what is true and what you can defend in an interview.
+
+basics:
+  name: Alex Example
+  email: alex@example.com
+  phone: "+91 90000 00000"
+  location: Kolkata, India
+  links:
+    - label: GitHub
+      url: github.com/alex-example
+    - label: LinkedIn
+      url: linkedin.com/in/alex-example
+
+education:
+  - school: Example Institute of Technology
+    degree: B.Tech in Computer Science and Engineering
+    start: 2024-08
+    end: 2028-06
+    score: "CGPA 8.7/10"
+
+experience:
+  - id: campus-it
+    title: Student Developer
+    org: Campus IT Cell
+    start: 2025-06
+    end: 2025-08
+    bullets:
+      - id: campus-it-1
+        text: Built a Flask app that lets 1,200 students book lab slots, replacing a shared spreadsheet
+        tags: [python, flask, web, backend]
+        priority: 1
+      - id: campus-it-2
+        text: Moved slot data from Google Sheets to PostgreSQL and wrote the migration script
+        tags: [postgresql, sql, python, data-migration]
+        priority: 2
+
+projects:
+  - id: taskflow
+    title: TaskFlow
+    org: Personal project
+    start: 2025-01
+    end: 2025-03
+    link: github.com/alex-example/taskflow
+    bullets:
+      - id: taskflow-1
+        text: Built a Kanban task manager with a React front end and a Node.js/Express REST API
+        tags: [react, javascript, nodejs, express, rest, full-stack]
+        priority: 1
+      - id: taskflow-2
+        text: Added JWT login and role-based access so team owners can manage members
+        tags: [authentication, jwt, security, backend]
+        priority: 2
+      - id: taskflow-3
+        text: Wrote 40 Jest tests and set up GitHub Actions to run them on every push
+        tags: [testing, jest, ci, github-actions]
+        priority: 2
+      - id: taskflow-4
+        text: Deployed the app with Docker on a free-tier cloud VM
+        tags: [docker, deployment, devops]
+        priority: 3
+
+  - id: smartsort
+    title: SmartSort
+    org: Hackathon project (24 hours)
+    start: 2025-09
+    end: 2025-09
+    link: github.com/alex-example/smartsort
+    bullets:
+      - id: smartsort-1
+        text: Trained a CNN in PyTorch that classifies waste photos into 6 categories with 91% test accuracy
+        tags: [python, pytorch, ml, computer-vision, deep-learning]
+        priority: 1
+      - id: smartsort-2
+        text: Served the model through a FastAPI endpoint called from a mobile web app
+        tags: [fastapi, python, api-design, backend]
+        priority: 2
+      - id: smartsort-3
+        text: Placed 2nd of 85 teams at the college hackathon
+        tags: [hackathon, teamwork]
+        priority: 2
+
+achievements:
+  - id: ach-leetcode
+    text: Solved 400+ problems on LeetCode; contest rating 1750
+    tags: [dsa, algorithms, competitive-programming]
+    priority: 1
+  - id: ach-ta
+    text: Teaching assistant for the first-year C programming lab (60 students)
+    tags: [c, teaching, communication]
+    priority: 3
+
+skills:
+  languages: [Python, JavaScript, C, SQL]
+  frameworks: [React, Node.js, Express, Flask, FastAPI, PyTorch]
+  tools: [Git, Docker, PostgreSQL, GitHub Actions, Linux]
+  concepts: [REST APIs, Data Structures and Algorithms, OOP, Machine Learning]
