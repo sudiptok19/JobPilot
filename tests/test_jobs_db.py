@@ -1,4 +1,5 @@
-from datetime import UTC, datetime
+import sqlite3
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,16 @@ from jobpilot import cli
 from jobpilot.config import Company
 from jobpilot.jobs import commands
 from jobpilot.jobs.collect import CompanyResult
-from jobpilot.jobs.db import Job, JobIn, JobStatus, get_engine, list_jobs, upsert_jobs
+from jobpilot.jobs.db import (
+    Job,
+    JobIn,
+    JobStatus,
+    as_utc,
+    get_engine,
+    list_jobs,
+    posted_within,
+    upsert_jobs,
+)
 from jobpilot.resume.jd_extract import JDRequirements
 
 
@@ -156,6 +166,59 @@ def test_example_company_file_is_valid() -> None:
 
     root = Path(__file__).parent.parent / "data"
     companies = load_companies(root / "companies.yaml")
-    assert {c.ats for c in companies} == {"greenhouse", "lever", "ashby"}
+    assert {c.ats for c in companies} == {
+        "greenhouse",
+        "lever",
+        "ashby",
+        "smartrecruiters",
+        "workable",
+    }
     assert isinstance(companies[0], Company)
     assert "intern" in load_settings(root / "settings.yaml").title_keywords
+
+
+# --- "posted in the last 24 hours" ---------------------------------------------
+
+
+def test_first_seen_is_set_once_and_survives_refresh(db: Path) -> None:
+    first = datetime(2026, 12, 1, 8, tzinfo=UTC)
+    later = datetime(2026, 12, 2, 8, tzinfo=UTC)
+    with Session(get_engine()) as session:
+        upsert_jobs(session, [job(1)], now=first)
+        upsert_jobs(session, [job(1)], now=later)
+        stored = session.exec(select(Job)).one()
+        assert as_utc(stored.first_seen_at) == first
+        assert as_utc(stored.fetched_at) == later
+
+
+def test_old_database_gets_first_seen_from_last_fetch(db: Path) -> None:
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "CREATE TABLE job (id INTEGER PRIMARY KEY, source TEXT, company TEXT, title TEXT, "
+            "location TEXT, url TEXT, jd_text TEXT, posted_at DATETIME, fetched_at DATETIME, "
+            "status TEXT, score FLOAT, notes TEXT)"
+        )
+        conn.execute(
+            "INSERT INTO job VALUES (1, 'lever', 'Acme', 'Intern', NULL, 'u', 'jd', NULL, "
+            "'2026-12-01 08:00:00.000000', 'new', NULL, NULL)"
+        )
+    with Session(get_engine()) as session:
+        stored = session.exec(select(Job)).one()
+        assert as_utc(stored.first_seen_at) == datetime(2026, 12, 1, 8, tzinfo=UTC)
+
+
+def test_posted_within_uses_posting_date_then_first_seen(db: Path) -> None:
+    now = datetime(2026, 12, 5, 8, tzinfo=UTC)
+    with Session(get_engine()) as session:
+        upsert_jobs(
+            session,
+            [
+                job(1, posted_at=now - timedelta(hours=3)),  # fresh
+                job(2, posted_at=now - timedelta(days=3)),  # old, though first seen today
+                job(3, posted_at=None),  # no date: first seen today counts
+            ],
+            now=now - timedelta(hours=1),
+        )
+        upsert_jobs(session, [job(4, posted_at=None)], now=now - timedelta(days=2))
+        recent = session.exec(select(Job).where(posted_within(24, now=now))).all()
+        assert sorted(j.title for j in recent) == ["Intern 1", "Intern 3"]

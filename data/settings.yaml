@@ -10,7 +10,10 @@ profile:
   grad_year: 2028
   degree: B.Tech CSE
   # Eligible if the job's location mentions one of these:
-  locations: [India, Kolkata, Bengaluru, Bangalore]
+  locations: [
+    India, Kolkata, Bengaluru, Bangalore, Mumbai, Pune, Hyderabad, Chennai,
+    Gurugram, Gurgaon, Noida, Delhi, Ahmedabad, Jaipur, Kochi, Chandigarh,
+  ]
   remote_ok: true
   # Remote jobs must be open to one of these regions (or name no region at all):
   remote_regions: [India, APAC, Asia, Anywhere, Worldwide, Global]

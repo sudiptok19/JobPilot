@@ -3,6 +3,10 @@
 from datetime import UTC, datetime
 
 
+class BoardError(Exception):
+    """A board couldn't be read (wrong name, timeouts). The message is shown to you."""
+
+
 def to_utc(value: datetime) -> datetime:
     """Timezone-aware UTC (a value without a timezone is taken to be UTC)."""
     if value.tzinfo is None:

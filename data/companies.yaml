@@ -4,14 +4,118 @@
 #   boards.greenhouse.io/<board>  or  job-boards.greenhouse.io/<board>  -> ats: greenhouse
 #   jobs.lever.co/<board>                                               -> ats: lever
 #   jobs.ashbyhq.com/<board>                                            -> ats: ashby
+#   jobs.smartrecruiters.com/<board>                                    -> ats: smartrecruiters
+#   apply.workable.com/<board>                                          -> ats: workable
+# A big SmartRecruiters board can be limited to one country with `country: in`.
 # Check a board by opening its API URL in a browser, e.g.
 #   https://boards-api.greenhouse.io/v1/boards/<board>/jobs
 #   https://api.lever.co/v0/postings/<board>?mode=json
 #   https://api.ashbyhq.com/posting-api/job-board/<board>
+#   https://api.smartrecruiters.com/v1/companies/<board>/postings
+#   https://apply.workable.com/api/v1/widget/accounts/<board>
 #
-# Add the 10-20 companies you'd most like to work at.
+# Add the companies you'd most like to work at. Boards below were checked on
+# 2026-12-05: each has jobs in India (internships there are seasonal).
 
 companies:
+
+  # Indian companies and startups
+  - name: Razorpay
+    ats: greenhouse
+    board: razorpaysoftwareprivatelimited
+  - name: Groww
+    ats: greenhouse
+    board: groww
+  - name: CRED
+    ats: lever
+    board: cred
+  - name: Meesho
+    ats: lever
+    board: meesho
+  - name: Paytm
+    ats: lever
+    board: paytm
+  - name: Zeta
+    ats: lever
+    board: zeta
+  - name: FamPay
+    ats: lever
+    board: fampay
+  - name: Mindtickle
+    ats: lever
+    board: mindtickle
+  - name: Sarvam AI
+    ats: ashby
+    board: sarvam
+  - name: Atlan
+    ats: ashby
+    board: atlan
+  - name: InMobi
+    ats: greenhouse
+    board: inmobi
+  - name: Sigmoid
+    ats: greenhouse
+    board: sigmoid
+
+  # Global companies with India engineering offices
+  - name: Rubrik
+    ats: greenhouse
+    board: rubrik
+  - name: HackerRank
+    ats: greenhouse
+    board: hackerrank
+  - name: Databricks
+    ats: greenhouse
+    board: databricks
+  - name: MongoDB
+    ats: greenhouse
+    board: mongodb
+  - name: Pure Storage
+    ats: greenhouse
+    board: purestorage
+  - name: Okta
+    ats: greenhouse
+    board: okta
+  - name: Tekion
+    ats: ashby
+    board: tekion
+  - name: Glean
+    ats: greenhouse
+    board: gleanwork
+  - name: Twilio
+    ats: greenhouse
+    board: twilio
+  - name: Harness
+    ats: greenhouse
+    board: harnessinc
+  - name: Druva
+    ats: greenhouse
+    board: druva
+  - name: Observe.AI
+    ats: greenhouse
+    board: observeai
+  - name: Sumo Logic
+    ats: greenhouse
+    board: sumologic
+  - name: Toast
+    ats: greenhouse
+    board: toast
+  - name: Samsara
+    ats: greenhouse
+    board: samsara
+  - name: Airbnb
+    ats: greenhouse
+    board: airbnb
+
+  # Trading firms with India offices
+  - name: Tower Research Capital
+    ats: greenhouse
+    board: towerresearchcapital
+  - name: IMC Trading
+    ats: greenhouse
+    board: imc
+
+  # Started with these (mostly US roles)
   - name: Stripe
     ats: greenhouse
     board: stripe
@@ -21,3 +125,29 @@ companies:
   - name: Ramp
     ats: ashby
     board: ramp
+
+  # SmartRecruiters and Workable boards (India)
+  - name: Swiggy
+    ats: smartrecruiters
+    board: Swiggy
+  - name: Freshworks
+    ats: smartrecruiters
+    board: Freshworks
+  - name: Unacademy
+    ats: smartrecruiters
+    board: Unacademy
+  - name: NielsenIQ
+    ats: smartrecruiters
+    board: NielsenIQ
+    country: in
+  - name: Experian
+    ats: smartrecruiters
+    board: Experian
+    country: in
+  - name: Bosch
+    ats: smartrecruiters
+    board: BoschGroup
+    country: in
+  - name: Leena AI
+    ats: workable
+    board: leena-ai

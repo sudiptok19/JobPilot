@@ -12,10 +12,11 @@ from jobpilot import cli
 from jobpilot.config import Profile, Settings
 from jobpilot.jobs import commands
 from jobpilot.jobs.db import Job, JobIn, JobStatus, get_engine, upsert_jobs
-from jobpilot.jobs.parse import ParsedJob, get_parsed, parse_pending
+from jobpilot.jobs.parse import ParsedJob, get_parsed, parse_job_text, parse_pending
 from jobpilot.jobs.score import (
     freshness,
     ineligibility,
+    prefilter_by_location,
     role_type,
     score_all,
     score_job,
@@ -47,6 +48,7 @@ def make_job(
     title: str = "Software Engineer Intern",
     location: str | None = "Bengaluru, India",
     posted_days_ago: int | None = 5,
+    jd_text: str = "Open to 2026, 2027 and 2028 graduates.",
 ) -> Job:
     posted = NOW - timedelta(days=posted_days_ago) if posted_days_ago is not None else None
     return Job(
@@ -55,7 +57,7 @@ def make_job(
         title=title,
         location=location,
         url="https://example.com/1",
-        jd_text="jd",
+        jd_text=jd_text,
         posted_at=posted,
         fetched_at=NOW,
     )
@@ -68,6 +70,9 @@ def test_grad_year_mismatch_is_ineligible() -> None:
     reason = ineligibility(make_job(), parsed(grad_years_allowed=[2026, 2027]), Profile())
     assert reason == "graduation 2026, 2027 only (you: 2028)"
     assert ineligibility(make_job(), parsed(grad_years_allowed=[2027, 2028]), Profile()) is None
+    # Internship dates aren't graduation years, even if the parse says so.
+    dates_only = make_job(jd_text="A 6-month internship, Jan - June 2027.")
+    assert ineligibility(dates_only, parsed(grad_years_allowed=[2027]), Profile()) is None
 
 
 @pytest.mark.parametrize(
@@ -123,6 +128,7 @@ def test_role_type() -> None:
     assert role_type("Backend Engineer Intern", rt)[0] == 1.0
     assert role_type("Sales Intern", rt)[0] == 0.0
     assert role_type("Summer Intern", rt)[0] == 0.5
+    assert role_type("Talent  Acquisition Internship", rt)[0] == 0.0
     assert role_type("International Relations Intern", rt)[0] == 0.5  # "intern" ≠ whole word
 
 
@@ -195,6 +201,21 @@ def test_parse_pending_caches_and_reuses(db: Path) -> None:
         assert all(get_parsed(j) == parsed() for j in jobs)
 
 
+@pytest.mark.parametrize(
+    ("jd", "expected"),
+    [
+        ("Open to 2027 and 2028 graduates.", [2027, 2028]),
+        ("Batch: 2028 passouts only", [2028]),
+        ("B.Tech students graduating in 2028", [2028]),
+        ("A 6-month internship (Jan - June 2027), onsite in Bengaluru.", []),
+        ("Available from January 2027. Class of 2028 welcome.", [2028]),
+    ],
+)
+def test_grad_years_must_be_tied_to_graduation(jd: str, expected: list[int]) -> None:
+    llm = FakeLLM({ParsedJob: parsed(grad_years_allowed=[2027, 2028])})
+    assert parse_job_text(jd, llm).grad_years_allowed == expected
+
+
 def test_parse_pending_respects_limit_and_skips_acted_on_jobs(db: Path) -> None:
     llm = FakeLLM({ParsedJob: parsed()})
     with Session(get_engine()) as session:
@@ -254,6 +275,34 @@ def test_score_all_and_top_jobs(db: Path, master: MasterResume) -> None:
         assert top_jobs(session, n=1)[0].title == "Software Intern 1"
 
 
+def test_prefilter_skips_llm_for_jobs_outside_your_locations(db: Path) -> None:
+    llm = FakeLLM({ParsedJob: parsed()})
+    with Session(get_engine()) as session:
+        upsert_jobs(
+            session,
+            [
+                jin(1),
+                jin(2, location="London, UK"),
+                jin(3, location="Remote - US"),
+                jin(4, location=None),  # unknown: parse it and decide later
+                jin(5, location="Remote"),
+            ],
+            now=NOW,
+        )
+        assert prefilter_by_location(session, Profile()) == 2
+        assert parse_pending(session, llm=llm).parsed == 3
+        london = session.exec(select(Job).where(Job.location == "London, UK")).one()
+        assert (london.eligible, london.score, london.parsed) == (False, 0.0, None)
+        assert london.score_why == "ineligible: location 'London, UK' not in your list"
+
+        # You start looking in London too: it's rechecked and parsed next time.
+        assert prefilter_by_location(session, Profile(locations=["India", "London"])) == 1
+        session.refresh(london)
+        assert london.eligible is None
+        assert parse_pending(session, llm=llm).parsed == 1
+        assert len(llm.calls) == 4
+
+
 def test_migration_adds_new_columns_to_old_database(tmp_path: Path) -> None:
     path = tmp_path / "old.db"
     con = sqlite3.connect(path)
@@ -295,12 +344,13 @@ def test_cli_score_then_top(db: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     args = ["score", "--master", str(EXAMPLE), "--settings", str(SETTINGS_FILE)]
     result = runner.invoke(cli.app, args)
     assert result.exit_code == 0, result.output
-    assert "parsed 2, reused 0 identical, failed 0" in result.output
-    assert "Scored 2 jobs (1 ineligible)" in result.output
+    assert "Skipping 1 jobs outside your locations (no LLM call needed)" in result.output
+    assert "parsed 1, reused 0 identical, failed 0" in result.output
+    assert "Scored 1 jobs (0 ineligible)" in result.output
 
     again = runner.invoke(cli.app, args)
     assert "parsed 0" in again.output
-    assert len(llm.calls) == 2
+    assert len(llm.calls) == 1  # London was never sent to the LLM
 
     top = runner.invoke(cli.app, ["jobs", "top"])
     assert top.exit_code == 0, top.output

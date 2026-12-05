@@ -8,6 +8,7 @@ import typer
 from pydantic import ValidationError
 
 from jobpilot.console import fail, table
+from jobpilot.daily import daily_command
 from jobpilot.jobs.commands import add_command, collect_command, jobs_app, score_command
 from jobpilot.llm import LLMError
 from jobpilot.models import MasterResume
@@ -16,6 +17,7 @@ from jobpilot.resume.loader import DEFAULT_MASTER_PATH, MasterResumeError, load_
 from jobpilot.resume.render import RenderError, RenderResult, render
 from jobpilot.resume.report import DEFAULT_OUTPUT_ROOT, format_report, save
 from jobpilot.resume.tailor import tailor
+from jobpilot.schedule import schedule_app
 
 app = typer.Typer(help="JobPilot: find internships, tailor your resume, track applications.")
 resume_app = typer.Typer(help="Work with your master resume.")
@@ -24,6 +26,8 @@ app.add_typer(jobs_app, name="jobs")
 app.command("collect")(collect_command)
 app.command("add")(add_command)
 app.command("score")(score_command)
+app.command("daily")(daily_command)
+app.add_typer(schedule_app, name="schedule")
 
 
 @app.callback()

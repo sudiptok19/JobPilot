@@ -75,6 +75,7 @@ export interface JobQuery {
   status?: JobStatus[];
   min_score?: number;
   eligible?: boolean;
+  posted_within_hours?: number;
   sort?: "score" | "posted" | "applied";
   limit?: number;
   offset?: number;
@@ -99,7 +100,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 function queryString(query: JobQuery): string {
   const params = new URLSearchParams();
   for (const status of query.status ?? []) params.append("status", status);
-  for (const key of ["min_score", "eligible", "sort", "limit", "offset"] as const) {
+  for (const key of ["min_score", "eligible", "posted_within_hours", "sort", "limit", "offset"] as const) {
     if (query[key] !== undefined) params.set(key, String(query[key]));
   }
   const text = params.toString();

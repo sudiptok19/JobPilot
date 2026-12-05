@@ -1,12 +1,12 @@
 """The jobs database (SQLite via SQLModel): the Job table, upserts and queries."""
 
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 
 from pydantic import BaseModel
-from sqlalchemy import Engine, inspect, text
+from sqlalchemy import ColumnElement, Engine, func, inspect, text
 from sqlmodel import Field, Session, SQLModel, col, create_engine, select
 
 DEFAULT_DB_PATH = Path("data/jobpilot.db")
@@ -56,6 +56,8 @@ class Job(SQLModel, table=True):
     # and the latest tailored PDF, relative to the output folder.
     applied_at: datetime | None = None
     resume_path: str | None = None
+    # When JobPilot first saw this posting (fetched_at changes on every collect).
+    first_seen_at: datetime | None = None
 
 
 def utcnow() -> datetime:
@@ -88,6 +90,8 @@ def _add_missing_columns(engine: Engine) -> None:
             if column.name not in existing and column.nullable:
                 kind = column.type.compile(dialect=engine.dialect)
                 conn.execute(text(f'ALTER TABLE job ADD COLUMN "{column.name}" {kind}'))
+        # Jobs from before first_seen_at existed: their last fetch is the best guess.
+        conn.execute(text("UPDATE job SET first_seen_at = fetched_at WHERE first_seen_at IS NULL"))
 
 
 def upsert_jobs(
@@ -103,7 +107,7 @@ def upsert_jobs(
     for job in jobs:
         existing = session.exec(select(Job).where(Job.url == job.url)).first()
         if existing is None:
-            session.add(Job(**job.model_dump(), fetched_at=now))
+            session.add(Job(**job.model_dump(), fetched_at=now, first_seen_at=now))
             new += 1
         else:
             if existing.jd_text != job.jd_text:
@@ -124,3 +128,9 @@ def list_jobs(session: Session, status: JobStatus | None = None, limit: int = 50
         query = query.where(Job.status == status)
     query = query.order_by(col(Job.posted_at).desc().nulls_last(), col(Job.id).desc()).limit(limit)
     return list(session.exec(query).all())
+
+
+def posted_within(hours: float, now: datetime | None = None) -> ColumnElement[bool]:
+    """Filter: posted in the last ``hours`` (or first seen then, if the board gives no date)."""
+    cutoff = (now or utcnow()) - timedelta(hours=hours)
+    return func.coalesce(col(Job.posted_at), col(Job.first_seen_at)) >= cutoff

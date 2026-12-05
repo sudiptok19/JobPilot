@@ -8,7 +8,7 @@ import pytest
 
 from jobpilot.config import Company
 from jobpilot.jobs.collect import USER_AGENT, collect_all, title_filter
-from jobpilot.jobs.collectors import ashby, greenhouse, lever
+from jobpilot.jobs.collectors import ashby, greenhouse, lever, smartrecruiters, workable
 from jobpilot.jobs.html_text import html_to_text
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -156,3 +156,69 @@ def test_collect_all_keeps_internships_and_reports_errors() -> None:
     assert len(seen) == 5
     assert all(r.headers["User-Agent"] == USER_AGENT for r in seen)
     assert active[1] <= 2  # polite: never more than 2 requests at once
+
+
+# --- Workable and SmartRecruiters --------------------------------------------
+
+
+def test_workable_parse() -> None:
+    intern, sales = workable.parse(fixture("workable"), "Acme")
+    assert intern.title == "Software Engineering Intern"
+    assert intern.location == "Bengaluru, Karnataka, India"
+    assert intern.url == "https://apply.workable.com/j/AB12CD34"
+    assert "Build Python services." in intern.jd_text and "Graduating 2028" in intern.jd_text
+    assert intern.posted_at == datetime(2026, 12, 4, tzinfo=UTC)
+    assert sales.location == "Remote - India"
+    assert sales.posted_at == datetime(2026, 11, 1, tzinfo=UTC)
+
+
+def test_smartrecruiters_to_job() -> None:
+    job = smartrecruiters.to_job(fixture("smartrecruiters_detail"), "Acme")
+    assert job.title == "Software Engineer Intern"
+    assert job.location == "Bengaluru, KA, India"
+    assert job.url.endswith("744000001-software-engineer-intern")
+    assert "Write Java code." in job.jd_text and "graduating 2028" in job.jd_text
+    assert job.posted_at == datetime(2026, 12, 4, 9, 30, tzinfo=UTC)
+
+
+def _sr_list(start: int, total: int, names: list[str]) -> dict:
+    content = [{"id": str(start + i), "name": n} for i, n in enumerate(names)]
+    return {"totalFound": total, "content": content}
+
+
+def test_smartrecruiters_pages_and_fetches_details_only_for_matches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(smartrecruiters, "PAGE_SIZE", 2)
+    seen: list[str] = []
+    pages = {
+        0: _sr_list(1, 3, ["Sales Lead", "Software Engineer Intern"]),
+        2: _sr_list(3, 3, ["Data Intern"]),
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        if request.url.path.endswith("/postings"):
+            assert request.url.params["country"] == "in"
+            return httpx.Response(200, json=pages[int(request.url.params["offset"])])
+        detail = dict(fixture("smartrecruiters_detail"))  # type: ignore[arg-type]
+        posting_id = request.url.path.rsplit("/", 1)[1]
+        detail["name"] = {"2": "Software Engineer Intern", "3": "Data Intern"}[posting_id]
+        return httpx.Response(200, json=detail)
+
+    company = Company(name="Acme", ats="smartrecruiters", board="Acme", country="in")
+    (result,) = asyncio.run(collect_all([company], ["intern"], httpx.MockTransport(handler)))
+    assert result.error is None
+    assert result.fetched == 3
+    assert [j.title for j in result.kept] == ["Software Engineer Intern", "Data Intern"]
+    details = [u for u in seen if not u.split("?")[0].endswith("/postings")]
+    assert len(details) == 2  # the sales role's description is never requested
+
+
+def test_smartrecruiters_unknown_company_is_reported() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"totalFound": 0, "content": []})
+
+    company = Company(name="Typo", ats="smartrecruiters", board="Nope")
+    (result,) = asyncio.run(collect_all([company], ["intern"], httpx.MockTransport(handler)))
+    assert "no postings for 'Nope'" in (result.error or "")

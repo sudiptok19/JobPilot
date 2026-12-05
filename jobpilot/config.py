@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 DEFAULT_SETTINGS_PATH = Path("data/settings.yaml")
 DEFAULT_COMPANIES_PATH = Path("data/companies.yaml")
 
-Ats = Literal["greenhouse", "lever", "ashby"]
+Ats = Literal["greenhouse", "lever", "ashby", "smartrecruiters", "workable"]
 
 
 class ConfigError(Exception):
@@ -59,6 +59,7 @@ class RoleTypes(BaseModel):
         default_factory=lambda: [
             "sales", "support", "marketing", "finance", "accounting", "recruiting", "recruiter",
             "hr", "legal", "operations", "operator", "business development", "customer",
+            "talent acquisition", "recruitment", "people partner", "content",
         ]
     )  # fmt: skip
 
@@ -84,6 +85,10 @@ class Company(BaseModel):
     name: str
     ats: Ats
     board: str = Field(description="Board name from the careers URL, e.g. greenhouse.io/<board>")
+    country: str | None = Field(
+        default=None,
+        description="SmartRecruiters only: limit a big board to one country code, e.g. in",
+    )
 
 
 class CompanyList(BaseModel):

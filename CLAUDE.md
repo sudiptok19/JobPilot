@@ -1,7 +1,7 @@
 # JobPilot
 
 A personal tool to help hunt SDE internships: it collects jobs from public job-board
-APIs (Greenhouse, Lever, Ashby), tailors the master resume to each job description,
+APIs (Greenhouse, Lever, Ashby, SmartRecruiters, Workable), tailors the master resume to each job description,
 tracks applications, and autofills application forms. The human always submits.
 
 ## Rules (follow every session)

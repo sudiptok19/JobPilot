@@ -14,6 +14,7 @@ export default function NextUp({ refreshKey, onOpen, onChanged }: Props) {
   const [jobs, setJobs] = useState<Job[] | null>(null);
   const [total, setTotal] = useState(0);
   const [showIneligible, setShowIneligible] = useState(false);
+  const [lastDay, setLastDay] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function NextUp({ refreshKey, onOpen, onChanged }: Props) {
       .jobs({
         status: ["new", "shortlisted"],
         eligible: showIneligible ? undefined : true,
+        posted_within_hours: lastDay ? 24 : undefined,
         sort: "score",
         limit: 25,
       })
@@ -30,7 +32,7 @@ export default function NextUp({ refreshKey, onOpen, onChanged }: Props) {
         setError(null);
       })
       .catch((e) => setError(errorText(e)));
-  }, [refreshKey, showIneligible]);
+  }, [refreshKey, showIneligible, lastDay]);
 
   const move = async (job: Job, status: JobStatus) => {
     try {
@@ -51,14 +53,24 @@ export default function NextUp({ refreshKey, onOpen, onChanged }: Props) {
             come from <code className="text-xs">jobpilot score</code>.
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input
-            type="checkbox"
-            checked={showIneligible}
-            onChange={(e) => setShowIneligible(e.target.checked)}
-          />
-          Show jobs I'm not eligible for
-        </label>
+        <div className="flex flex-col gap-1">
+          <label className="flex items-center gap-2 text-sm text-slate-600">
+            <input
+              type="checkbox"
+              checked={lastDay}
+              onChange={(e) => setLastDay(e.target.checked)}
+            />
+            Posted in the last 24 hours
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-600">
+            <input
+              type="checkbox"
+              checked={showIneligible}
+              onChange={(e) => setShowIneligible(e.target.checked)}
+            />
+            Show jobs I'm not eligible for
+          </label>
+        </div>
       </div>
       <ErrorNote error={error} />
       {jobs?.length === 0 && (
@@ -66,6 +78,7 @@ export default function NextUp({ refreshKey, onOpen, onChanged }: Props) {
           Nothing here yet. Collect and score jobs (<code>jobpilot collect</code>, then{" "}
           <code>jobpilot score</code>), or paste a job description in “Add a job”.
           {!showIneligible && " Jobs you're not eligible for are hidden."}
+          {lastDay && " Only jobs posted in the last 24 hours are shown."}
         </Empty>
       )}
       <ul className="space-y-2">

@@ -8,10 +8,17 @@ from types import ModuleType
 import httpx
 
 from jobpilot.config import Company
-from jobpilot.jobs.collectors import ashby, greenhouse, lever
+from jobpilot.jobs.collectors import ashby, greenhouse, lever, smartrecruiters, workable
+from jobpilot.jobs.collectors.base import BoardError
 from jobpilot.jobs.db import JobIn
 
-COLLECTORS: dict[str, ModuleType] = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby}
+COLLECTORS: dict[str, ModuleType] = {
+    "greenhouse": greenhouse,
+    "lever": lever,
+    "ashby": ashby,
+    "smartrecruiters": smartrecruiters,
+    "workable": workable,
+}
 USER_AGENT = "JobPilot/0.1 (personal internship tracker; reads public job board APIs)"
 TIMEOUT_SECONDS = 15.0
 MAX_CONCURRENT = 2
@@ -35,6 +42,8 @@ async def fetch_company(
     client: httpx.AsyncClient, company: Company, pattern: re.Pattern[str], limit: asyncio.Semaphore
 ) -> CompanyResult:
     collector = COLLECTORS[company.ats]
+    if hasattr(collector, "fetch_all"):  # boards that need more than one request
+        return await _fetch_multi(client, company, pattern, limit, collector)
     result = CompanyResult(company)
     try:
         response = await _get_with_retry(client, collector.url(company.board), limit)
@@ -50,6 +59,30 @@ async def fetch_company(
         result.error = f"{type(exc).__name__}: {exc}"
         return result
     result.fetched = len(jobs)
+    result.kept = [job for job in jobs if pattern.search(job.title)]
+    return result
+
+
+async def _fetch_multi(
+    client: httpx.AsyncClient,
+    company: Company,
+    pattern: re.Pattern[str],
+    limit: asyncio.Semaphore,
+    collector: ModuleType,
+) -> CompanyResult:
+    result = CompanyResult(company)
+
+    async def get(url: str) -> httpx.Response | None:
+        return await _get_with_retry(client, url, limit)
+
+    try:
+        result.fetched, jobs = await collector.fetch_all(get, company, pattern)
+    except BoardError as exc:
+        result.error = str(exc)
+        return result
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        result.error = f"{type(exc).__name__}: {exc}"
+        return result
     result.kept = [job for job in jobs if pattern.search(job.title)]
     return result
 

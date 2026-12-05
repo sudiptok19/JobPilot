@@ -16,9 +16,9 @@ from jobpilot.config import (
 )
 from jobpilot.console import fail, table
 from jobpilot.jobs.collect import CompanyResult, collect_all
-from jobpilot.jobs.db import JobIn, JobStatus, get_engine, list_jobs, upsert_jobs
+from jobpilot.jobs.db import Job, JobIn, JobStatus, get_engine, list_jobs, upsert_jobs
 from jobpilot.jobs.parse import parse_pending
-from jobpilot.jobs.score import score_all, top_jobs
+from jobpilot.jobs.score import prefilter_by_location, score_all, top_jobs
 from jobpilot.llm import LLMError
 from jobpilot.resume.jd_extract import extract_requirements
 from jobpilot.resume.loader import DEFAULT_MASTER_PATH, MasterResumeError, load_master
@@ -143,6 +143,9 @@ def score_command(
     except (ConfigError, MasterResumeError) as exc:
         fail(str(exc))
     with Session(get_engine()) as session:
+        skipped = prefilter_by_location(session, settings.profile)
+        if skipped:
+            typer.echo(f"Skipping {skipped} jobs outside your locations (no LLM call needed).")
         typer.echo("Parsing new job descriptions (each is parsed only once)...")
         stats = parse_pending(session, limit=limit)
         typer.echo(
@@ -164,22 +167,35 @@ def top_command(
     show_all: Annotated[
         bool, typer.Option("--all", help="Include jobs you're ineligible for.")
     ] = False,
+    hours: Annotated[
+        float | None, typer.Option("--hours", help="Only jobs posted in the last N hours.")
+    ] = None,
 ) -> None:
     """Best-fitting jobs you haven't acted on yet, with why."""
     with Session(get_engine()) as session:
-        jobs = top_jobs(session, n=n, include_ineligible=show_all)
+        jobs = top_jobs(session, n=n, include_ineligible=show_all, within_hours=hours)
         hidden = (
-            0 if jobs or show_all else len(top_jobs(session, n=10_000, include_ineligible=True))
+            0
+            if jobs or show_all
+            else len(top_jobs(session, n=10_000, include_ineligible=True, within_hours=hours))
         )
+    since = f" posted in the last {hours:g} hours" if hours is not None else ""
     if hidden:
         typer.echo(
-            f"No eligible jobs: all {hidden} scored jobs fail your eligibility rules "
+            f"No eligible jobs{since}: all {hidden} scored jobs fail your eligibility rules "
             "(see why: jobpilot jobs top --all). Add companies hiring where you can work."
         )
         return
     if not jobs:
-        typer.echo("No scored jobs yet. Run `jobpilot collect` then `jobpilot score`.")
+        if hours is not None:
+            typer.echo(f"No scored jobs{since}.")
+        else:
+            typer.echo("No scored jobs yet. Run `jobpilot collect` then `jobpilot score`.")
         return
+    print_jobs(jobs)
+
+
+def print_jobs(jobs: list[Job]) -> None:
     rows = [
         [f"{j.score:.0f}", str(j.id), j.company, j.title, j.location or "-", j.score_why or ""]
         for j in jobs

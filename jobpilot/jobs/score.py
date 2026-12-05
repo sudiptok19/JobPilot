@@ -16,8 +16,8 @@ from datetime import UTC, datetime
 from sqlmodel import Session, col, select
 
 from jobpilot.config import Profile, RoleTypes, Settings
-from jobpilot.jobs.db import Job, JobStatus, utcnow
-from jobpilot.jobs.parse import ParsedJob, get_parsed
+from jobpilot.jobs.db import Job, JobStatus, posted_within, utcnow
+from jobpilot.jobs.parse import ParsedJob, get_parsed, stated_grad_years
 from jobpilot.models import MasterResume
 from jobpilot.resume.rank import master_terms
 from jobpilot.resume.terms import canonical
@@ -44,7 +44,7 @@ class ScoreResult:
 
 def ineligibility(job: Job, parsed: ParsedJob, profile: Profile) -> str | None:
     """The reason you can't apply, or None if nothing rules you out."""
-    years = parsed.grad_years_allowed
+    years = stated_grad_years(parsed.grad_years_allowed, job.jd_text)  # also fixes old caches
     if years and profile.grad_year not in years:
         allowed = ", ".join(str(y) for y in sorted(years))
         return f"graduation {allowed} only (you: {profile.grad_year})"
@@ -86,7 +86,9 @@ def skill_fraction(terms: list[str], have: set[str]) -> tuple[float | None, list
 
 def role_type(title: str, role_types: RoleTypes) -> tuple[float, str]:
     def matches(words: list[str]) -> bool:
-        return any(re.search(rf"\b{re.escape(w)}\b", title, re.I) for w in words)
+        # "Talent  Acquisition" (two spaces) still matches "talent acquisition"
+        patterns = (r"\s+".join(map(re.escape, w.split())) for w in words)
+        return any(re.search(rf"\b{p}\b", title, re.I) for p in patterns)
 
     if matches(role_types.preferred):
         return 1.0, "tech role"
@@ -139,6 +141,28 @@ def _why(parsed: ParsedJob, must: float | None, missing: list[str], role: str, a
 # --- database --------------------------------------------------------------------
 
 
+def prefilter_by_location(session: Session, profile: Profile) -> int:
+    """Flag unparsed jobs whose listed location already rules them out, without an LLM call.
+
+    Same location rule as ``ineligibility``. Runs before parsing so the free tier isn't
+    spent on jobs you can't take; if you change your locations, flagged jobs are rechecked.
+    Returns how many are flagged.
+    """
+    unknown = ParsedJob(role="", company="")
+    flagged = 0
+    query = select(Job).where(col(Job.parsed).is_(None), Job.status == JobStatus.new)
+    for job in session.exec(query).all():
+        reason = _location_problem(job.location, unknown, profile)
+        if reason:
+            job.score, job.eligible, job.score_why = 0.0, False, f"ineligible: {reason}"
+            flagged += 1
+        elif job.eligible is False:  # was flagged, but your locations changed
+            job.score = job.eligible = job.score_why = None
+        session.add(job)
+    session.commit()
+    return flagged
+
+
 def score_all(
     session: Session, master: MasterResume, settings: Settings, now: datetime | None = None
 ) -> tuple[int, int]:
@@ -161,12 +185,22 @@ def score_all(
     return scored, ineligible
 
 
-def top_jobs(session: Session, n: int = 15, include_ineligible: bool = False) -> list[Job]:
-    """Best-scoring jobs you haven't acted on yet (status new or shortlisted)."""
+def top_jobs(
+    session: Session,
+    n: int = 15,
+    include_ineligible: bool = False,
+    within_hours: float | None = None,
+) -> list[Job]:
+    """Best-scoring jobs you haven't acted on yet (status new or shortlisted).
+
+    ``within_hours`` keeps only jobs posted (or first seen) in that many recent hours.
+    """
     query = select(Job).where(
         col(Job.score).is_not(None),
         col(Job.status).in_([JobStatus.new, JobStatus.shortlisted]),
     )
+    if within_hours is not None:
+        query = query.where(posted_within(within_hours))
     if not include_ineligible:
         query = query.where(Job.eligible == True)  # noqa: E712 (SQL comparison)
     query = query.order_by(col(Job.score).desc(), col(Job.posted_at).desc()).limit(n)

@@ -30,7 +30,7 @@ from jobpilot.api.schemas import (
 )
 from jobpilot.api.stats import APPLIED_OR_LATER, compute_stats, followups
 from jobpilot.config import DEFAULT_SETTINGS_PATH, ConfigError, Settings, load_settings
-from jobpilot.jobs.db import Job, JobStatus, get_engine, utcnow
+from jobpilot.jobs.db import Job, JobStatus, get_engine, posted_within, utcnow
 from jobpilot.jobs.match import find_job_for_url
 from jobpilot.jobs.parse import ParsedJob, get_parsed, parse_job_text
 from jobpilot.jobs.score import score_job
@@ -94,6 +94,7 @@ def list_jobs(
     status: Annotated[list[JobStatus] | None, Query()] = None,
     min_score: float | None = None,
     eligible: bool | None = None,
+    posted_within_hours: Annotated[float | None, Query(gt=0)] = None,
     sort: Annotated[str, Query(pattern="^(score|posted|applied)$")] = "score",
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -106,6 +107,8 @@ def list_jobs(
         query = query.where(col(Job.score) >= min_score)
     if eligible is not None:
         query = query.where(Job.eligible == eligible)
+    if posted_within_hours is not None:
+        query = query.where(posted_within(posted_within_hours))
     total = session.exec(select(func.count()).select_from(query.subquery())).one()
     rows = session.exec(query.order_by(*_order(sort)).limit(limit).offset(offset)).all()
     return JobPage(

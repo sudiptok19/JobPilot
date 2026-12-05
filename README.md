@@ -33,9 +33,13 @@ back to something you actually wrote, and a human decides and submits every appl
 
 ## Features
 
-- **Collector**: fetches internships from Greenhouse, Lever and Ashby public APIs
-  (`data/companies.yaml`), filters by title keywords, and stores them in SQLite without
-  duplicates. Jobs found anywhere else can be added by pasting the description.
+- **Collector**: fetches internships from Greenhouse, Lever, Ashby, SmartRecruiters and
+  Workable public APIs (`data/companies.yaml`), filters by title keywords, and stores them
+  in SQLite without duplicates. Jobs found anywhere else can be added by pasting the
+  description.
+- **Daily run**: `jobpilot daily` collects, scores and lists the eligible jobs posted in
+  the last 24 hours, with a macOS notification. `jobpilot schedule install --at 08:00`
+  runs it every morning (launchd); `jobpilot schedule remove` stops it.
 - **Scoring**: an LLM parses each description once (cached; identical postings reuse the
   parse), then plain Python scores the fit from 0 to 100: must-have skills you have,
   nice-to-haves, role type and freshness. Graduation-year, degree and location rules flag
@@ -59,6 +63,7 @@ flowchart LR
         GH[Greenhouse API]
         LV[Lever API]
         AB[Ashby API]
+        SR[SmartRecruiters / Workable APIs]
         PASTE[Pasted JD]
     end
     subgraph Core["jobpilot (Python)"]
@@ -77,7 +82,7 @@ flowchart LR
     EXT[Chrome extension]
     FORM[Application form]
 
-    GH & LV & AB --> COL --> DB
+    GH & LV & AB & SR --> COL --> DB
     PASTE --> API
     DB --> PARSE --> SCORE --> DB
     PARSE -.-> LLM
@@ -136,7 +141,11 @@ uv run jobpilot serve                                        # dashboard and API
 
 - `data/companies.yaml` lists the companies to follow; `data/settings.yaml` holds your
   graduation year, locations and scoring weights.
-- `uv run jobpilot jobs top` shows the best matches in the terminal, and
+- `uv run jobpilot daily` does collect + score and lists what's new in the last 24 hours;
+  `uv run jobpilot schedule install --at 08:00` runs it every morning on macOS
+  (`schedule status` shows the log, `schedule remove` undoes it).
+- `uv run jobpilot jobs top` shows the best matches in the terminal (`--hours 24` for
+  only new postings), and
   `uv run jobpilot tailor --jd posting.txt` tailors from the command line.
 - `data/master_resume.yaml`, `.env`, the database and `output/` are gitignored.
 - For dashboard development, run `npm run dev` in `web/` (port 5173; it proxies the API).
@@ -196,7 +205,9 @@ jobpilot/
   llm.py        the only place that calls the LLM
   demo.py       demo mode: sample postings and a fake offline LLM
   resume/       loader, ranking, tailoring, validator, Typst rendering
-  jobs/         collectors (Greenhouse, Lever, Ashby), database, parsing, scoring
+  daily.py      the daily collect + score run; schedule.py installs it in launchd
+  jobs/         collectors (Greenhouse, Lever, Ashby, SmartRecruiters, Workable), database,
+                parsing, scoring
   api/          FastAPI app for the dashboard and the extension
 web/            React + Vite + Tailwind dashboard
 extension/      Chrome extension (Manifest V3)

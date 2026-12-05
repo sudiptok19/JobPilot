@@ -99,6 +99,12 @@ def test_list_jobs_sorted_filtered_paginated(client: TestClient) -> None:
     assert client.get("/jobs", params={"sort": "bogus"}).status_code == 422
 
 
+def test_list_jobs_posted_within_hours(client: TestClient) -> None:
+    page = client.get("/jobs", params={"posted_within_hours": 36}).json()
+    assert [j["title"] for j in page["items"]] == ["Software Intern 1"]  # posted a day ago
+    assert client.get("/jobs", params={"posted_within_hours": 0}).status_code == 422
+
+
 def test_status_filter_accepts_several(client: TestClient) -> None:
     client.patch("/jobs/1", json={"status": "shortlisted"})
     client.patch("/jobs/2", json={"status": "applied"})
