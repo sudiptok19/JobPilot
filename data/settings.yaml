@@ -1,0 +1,5 @@
+# JobPilot settings.
+
+# Collector: keep only job titles containing one of these words (case-insensitive,
+# whole words, so "intern" does not match "International").
+title_keywords: [intern, internship, trainee, summer]

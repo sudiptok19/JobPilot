@@ -1,11 +1,13 @@
 """JobPilot command-line interface."""
 
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import Annotated
 
 import typer
 from pydantic import ValidationError
 
+from jobpilot.console import fail
+from jobpilot.jobs.commands import add_command, collect_command, jobs_app
 from jobpilot.llm import LLMError
 from jobpilot.models import MasterResume
 from jobpilot.resume.jd_extract import extract_requirements
@@ -17,6 +19,9 @@ from jobpilot.resume.tailor import tailor
 app = typer.Typer(help="JobPilot: find internships, tailor your resume, track applications.")
 resume_app = typer.Typer(help="Work with your master resume.")
 app.add_typer(resume_app, name="resume")
+app.add_typer(jobs_app, name="jobs")
+app.command("collect")(collect_command)
+app.command("add")(add_command)
 
 
 @app.callback()
@@ -40,7 +45,7 @@ def resume_check(
     try:
         master = load_master(path)
     except MasterResumeError as exc:
-        _fail(str(exc))
+        fail(str(exc))
     typer.secho(f"OK: {path} is valid.", fg=typer.colors.GREEN)
     typer.echo(_summary(master))
 
@@ -56,7 +61,7 @@ def tailor_command(
 ) -> None:
     """Tailor your master resume to a job description and render the PDF."""
     if not jd.is_file():
-        _fail(f"Job description file not found: {jd}")
+        fail(f"Job description file not found: {jd}")
     try:
         master = load_master(master_path)
         typer.echo("Reading the job description...")
@@ -64,7 +69,7 @@ def tailor_command(
         typer.echo("Choosing and rephrasing bullets...")
         tailored = tailor(master, reqs)
     except (MasterResumeError, LLMError, ValueError) as exc:
-        _fail(str(exc))
+        fail(str(exc))
     path = save(tailored, out)
     typer.echo("\n" + format_report(tailored))
     for warning in tailored.warnings:
@@ -83,11 +88,11 @@ def render_command(
 ) -> None:
     """Render (or re-render) a tailored.json to PDF, e.g. after editing it by hand."""
     if not tailored_json.is_file():
-        _fail(f"File not found: {tailored_json}")
+        fail(f"File not found: {tailored_json}")
     try:
         master = load_master(master_path)
     except MasterResumeError as exc:
-        _fail(str(exc))
+        fail(str(exc))
     _render_and_report(tailored_json, master)
 
 
@@ -95,7 +100,7 @@ def _render_and_report(tailored_json: Path, master: MasterResume) -> None:
     try:
         result = render(tailored_json, master)
     except (RenderError, ValidationError) as exc:
-        _fail(str(exc))
+        fail(str(exc))
     if result.one_page:
         typer.secho(f"PDF: {result.pdf_path} (1 page)", fg=typer.colors.GREEN)
     else:
@@ -116,11 +121,6 @@ def _render_and_report(tailored_json: Path, master: MasterResume) -> None:
             f"  Not in your master resume (a learning to-do, don't add it): "
             f"{', '.join(coverage.not_in_master)}"
         )
-
-
-def _fail(message: str) -> NoReturn:
-    typer.secho(message, fg=typer.colors.RED, err=True)
-    raise typer.Exit(code=1)
 
 
 def _summary(master: MasterResume) -> str:

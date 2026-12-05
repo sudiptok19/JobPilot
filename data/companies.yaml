@@ -1,0 +1,23 @@
+# Companies whose public job boards `jobpilot collect` reads.
+#
+# Find a company's board name on its careers page or job links:
+#   boards.greenhouse.io/<board>  or  job-boards.greenhouse.io/<board>  -> ats: greenhouse
+#   jobs.lever.co/<board>                                               -> ats: lever
+#   jobs.ashbyhq.com/<board>                                            -> ats: ashby
+# Check a board by opening its API URL in a browser, e.g.
+#   https://boards-api.greenhouse.io/v1/boards/<board>/jobs
+#   https://api.lever.co/v0/postings/<board>?mode=json
+#   https://api.ashbyhq.com/posting-api/job-board/<board>
+#
+# Add the 10-20 companies you'd most like to work at.
+
+companies:
+  - name: Stripe
+    ats: greenhouse
+    board: stripe
+  - name: Palantir
+    ats: lever
+    board: palantir
+  - name: Ramp
+    ats: ashby
+    board: ramp

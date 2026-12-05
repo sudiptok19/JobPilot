@@ -1,0 +1,38 @@
+{
+  "apiVersion": "1",
+  "jobs": [
+    {
+      "id": "c1",
+      "title": "Trainee Software Developer",
+      "location": "Kolkata",
+      "isRemote": true,
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/acme/c1",
+      "publishedAt": "2026-11-30T12:00:00.000+00:00",
+      "descriptionPlain": "Join our team.\n\nRequirements: JavaScript.",
+      "descriptionHtml": "<p>Join our team.</p>"
+    },
+    {
+      "id": "c2",
+      "title": "Summer Intern (hidden)",
+      "location": "Remote",
+      "isRemote": true,
+      "isListed": false,
+      "jobUrl": "https://jobs.ashbyhq.com/acme/c2",
+      "publishedAt": "2026-11-29T12:00:00.000+00:00",
+      "descriptionPlain": "",
+      "descriptionHtml": "<p>Hidden</p>"
+    },
+    {
+      "id": "c3",
+      "title": "Data Analyst",
+      "location": "Mumbai",
+      "isRemote": false,
+      "isListed": true,
+      "jobUrl": "https://jobs.ashbyhq.com/acme/c3",
+      "publishedAt": "not a date",
+      "descriptionPlain": "",
+      "descriptionHtml": "<h2>Role</h2><p>Analyse&nbsp;data.</p><script>track()</script>"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "jobs": [
+    {
+      "id": 1001,
+      "title": "  Software Engineering Intern, Summer 2027 ",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/1001",
+      "location": {"name": "Bengaluru, India"},
+      "first_published": "2026-11-20T10:00:00-05:00",
+      "updated_at": "2026-11-25T09:00:00-05:00",
+      "content": "&lt;h3&gt;About the role&lt;/h3&gt;&lt;p&gt;Build APIs in &lt;strong&gt;Python&lt;/strong&gt; &amp;amp; React.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Python&lt;/li&gt;&lt;li&gt;SQL&lt;/li&gt;&lt;/ul&gt;"
+    },
+    {
+      "id": 1002,
+      "title": "International Sales Manager",
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/1002",
+      "location": {"name": "London"},
+      "first_published": null,
+      "updated_at": "2026-10-01T00:00:00Z",
+      "content": "&lt;p&gt;Sell things.&lt;/p&gt;"
+    }
+  ],
+  "meta": {"total": 2}
+}
