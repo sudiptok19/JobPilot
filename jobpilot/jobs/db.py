@@ -52,10 +52,21 @@ class Job(SQLModel, table=True):
     parsed: str | None = None
     eligible: bool | None = None
     score_why: str | None = None
+    # Phase 6: when you applied (set automatically when a job moves to Applied or later),
+    # and the latest tailored PDF, relative to the output folder.
+    applied_at: datetime | None = None
+    resume_path: str | None = None
 
 
 def utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def as_utc(value: datetime | None) -> datetime | None:
+    """SQLite drops the timezone: read datetimes back as aware UTC."""
+    if value is None or value.tzinfo is not None:
+        return value
+    return value.replace(tzinfo=UTC)
 
 
 def get_engine(path: Path | None = None) -> Engine:

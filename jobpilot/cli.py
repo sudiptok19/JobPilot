@@ -124,6 +124,23 @@ def _render_and_report(tailored_json: Path, master: MasterResume) -> None:
         )
 
 
+@app.command("serve")
+def serve_command(
+    port: Annotated[int, typer.Option(help="Port for the API.")] = 8000,
+    reload: Annotated[bool, typer.Option(help="Restart when code changes.")] = False,
+) -> None:
+    """Start the dashboard API on http://localhost:PORT (docs at /docs).
+
+    For the web dashboard during development, also run `npm run dev` in web/.
+    """
+    import uvicorn
+
+    typer.echo(f"JobPilot API: http://localhost:{port}  (docs: http://localhost:{port}/docs)")
+    uvicorn.run(
+        "jobpilot.api.app:create_app", factory=True, host="127.0.0.1", port=port, reload=reload
+    )
+
+
 def _summary(master: MasterResume) -> str:
     bullets = master.iter_bullets()
     top = sum(1 for _, b in bullets if b.priority == 1)

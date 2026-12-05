@@ -32,6 +32,7 @@ module-root = ""
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+filterwarnings = ["ignore:The opentelemetry._logs module is deprecated:DeprecationWarning"]
 
 [tool.ruff]
 line-length = 100

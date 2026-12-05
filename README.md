@@ -17,3 +17,18 @@ uv sync
 uv run jobpilot hello
 uv run pytest
 ```
+
+## Dashboard
+
+The dashboard shows what to apply to next, a board of your applications (drag a card to
+change its status), follow-ups that are due, stats, and a form to add a job by pasting its
+description. You can also tailor a resume and preview the PDF from any job.
+
+```bash
+uv run jobpilot serve          # API on http://localhost:8000 (try it at /docs)
+cd web && npm install && npm run dev   # dashboard on http://localhost:5173
+```
+
+Or build the dashboard once (`cd web && npm run build`) and `jobpilot serve` also
+serves it at http://localhost:8000. The API only listens on localhost, because it holds
+your personal data.
