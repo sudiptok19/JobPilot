@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>JobPilot</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <strong>JobPilot</strong>
+      <span id="status-pill" class="pill" hidden></span>
+    </header>
+
+    <section id="job">
+      <p class="muted">Looking for this job in JobPilot…</p>
+    </section>
+
+    <div class="actions">
+      <button id="fill" class="primary" disabled>Fill form</button>
+      <button id="tailor" hidden>Tailor resume</button>
+      <button id="applied" disabled>Mark applied</button>
+    </div>
+
+    <section id="result" hidden></section>
+
+    <p class="reminder">
+      JobPilot never submits. Answer the remaining questions, check every highlighted field,
+      then press Submit yourself.
+    </p>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

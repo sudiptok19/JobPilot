@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  A stand-in application form (Greenhouse-style markup) for trying the content script
+  without a real posting. Serve the extension folder and open this page:
+    python3 -m http.server 8765 --directory extension
+    open http://localhost:8765/tests/fixture-form.html
+  Submitting this form only sets a flag on the page, so a test can prove nothing submitted it.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture application form</title>
+    <style>
+      body { font: 14px system-ui; max-width: 640px; margin: 24px auto; }
+      .field { margin: 10px 0; }
+      label { display: block; font-weight: 600; }
+      input, textarea, select { width: 100%; padding: 6px; box-sizing: border-box; }
+    </style>
+  </head>
+  <body>
+    <h1>Software Engineering Intern</h1>
+    <form id="application" action="#" onsubmit="window.__submitted = true; return false;">
+      <div class="field"><label for="first_name">First Name *</label><input id="first_name" name="first_name" type="text" /></div>
+      <div class="field"><label for="last_name">Last Name *</label><input id="last_name" name="last_name" type="text" /></div>
+      <div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" /></div>
+      <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" value="+1 555 0100" /></div>
+      <div class="field"><label for="resume">Resume/CV *</label><input id="resume" name="resume" type="file" /></div>
+      <div class="field"><label for="cover">Cover Letter</label><input id="cover" name="cover_letter" type="file" /></div>
+      <div class="field"><label for="q1">LinkedIn Profile</label><input id="q1" name="job_application[answers][0]" type="text" /></div>
+      <div class="field"><label for="q2">Website or GitHub</label><input id="q2" name="job_application[answers][1]" type="text" /></div>
+      <div class="field"><label for="school">School</label><input id="school" type="text" /></div>
+      <div class="field">
+        <label for="grad">Graduation Year</label>
+        <select id="grad"><option value="">Select...</option><option>2027</option><option>2028</option><option>2029</option></select>
+      </div>
+      <div class="field"><label for="q3">Why do you want to intern with us, and what do you hope to learn this summer?</label><textarea id="q3"></textarea></div>
+      <div class="field">
+        <label for="q4">Will you now or in the future require visa sponsorship?</label>
+        <select id="q4"><option value="">Select...</option><option>Yes</option><option>No</option></select>
+      </div>
+      <button type="submit" id="submit_app">Submit Application</button>
+    </form>
+
+    <script>
+      // Minimal stand-in for the extension runtime, so content.js can register its listener.
+      window.chrome = { runtime: { onMessage: { addListener: (fn) => (window.__jobpilot = fn) } } };
+      window.__submitted = false;
+    </script>
+    <script src="../fieldmap.js"></script>
+    <script src="../content.js"></script>
+  </body>
+</html>

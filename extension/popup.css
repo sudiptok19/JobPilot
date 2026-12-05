@@ -1,0 +1,93 @@
+body {
+  width: 340px;
+  margin: 0;
+  padding: 12px 14px;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #0f172a;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.muted {
+  color: #64748b;
+}
+.pill {
+  border-radius: 999px;
+  background: #f1f5f9;
+  padding: 1px 8px;
+  font-size: 12px;
+}
+.score {
+  display: inline-block;
+  min-width: 34px;
+  margin-right: 6px;
+  border-radius: 6px;
+  padding: 2px 6px;
+  text-align: center;
+  font-weight: 600;
+  background: #f1f5f9;
+}
+.score.good {
+  background: #d1fae5;
+}
+.score.ok {
+  background: #fef3c7;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+button {
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  padding: 6px 10px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+button.primary {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #fff;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+.ok-text {
+  color: #065f46;
+}
+.warn-text {
+  color: #92400e;
+}
+.error {
+  border-radius: 6px;
+  background: #fef2f2;
+  padding: 6px 8px;
+  color: #991b1b;
+}
+.reminder {
+  margin: 10px 0 0;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 8px;
+  font-size: 12px;
+  color: #64748b;
+}
+code {
+  font-size: 12px;
+}

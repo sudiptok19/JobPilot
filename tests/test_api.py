@@ -268,3 +268,64 @@ def test_serve_listens_on_localhost_only(monkeypatch: pytest.MonkeyPatch) -> Non
             "reload": False,
         }
     ]
+
+
+# --- Phase 7: endpoints for the browser extension ------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("url", "key"),
+    [
+        ("https://stripe.com/jobs/search?gh_jid=8194291", "8194291"),
+        ("https://job-boards.greenhouse.io/stripe/jobs/8194291", "8194291"),
+        ("https://boards.greenhouse.io/embed/job_app?for=stripe&token=8194291", "8194291"),
+        (
+            "https://jobs.lever.co/palantir/774cf5c9-bf6a-4d77-bf60-d50ef1beb1a0/apply",
+            "774cf5c9-bf6a-4d77-bf60-d50ef1beb1a0",
+        ),
+        (
+            "https://jobs.ashbyhq.com/ramp/B39CEB08-a0a7-4f8b-a760-2fb88e209956/application",
+            "b39ceb08-a0a7-4f8b-a760-2fb88e209956",
+        ),
+        ("https://example.com/careers", None),
+    ],
+)
+def test_posting_key(url: str, key: str | None) -> None:
+    from jobpilot.jobs.match import posting_key
+
+    assert posting_key(url) == key
+
+
+def test_match_finds_job_from_application_page(client: TestClient, tmp_path: Path) -> None:
+    lever = "https://jobs.lever.co/palantir/774cf5c9-bf6a-4d77-bf60-d50ef1beb1a0"
+    with Session(get_engine(tmp_path / "jobs.db")) as session:
+        upsert_jobs(
+            session,
+            [
+                jin(10, url="https://stripe.com/jobs/search?gh_jid=8194291", company="Stripe"),
+                jin(11, url="https://stripe.com/jobs/search?gh_jid=81942910", company="Other"),
+                jin(12, url=lever, company="Palantir"),
+            ],
+        )
+
+    def match(url: str):
+        return client.get("/jobs/match", params={"url": url})
+
+    assert match("https://job-boards.greenhouse.io/stripe/jobs/8194291#app").json()["company"] == (
+        "Stripe"
+    )
+    assert match(lever + "/apply").json()["company"] == "Palantir"
+    assert match(lever).json()["company"] == "Palantir"
+    assert match("https://job-boards.greenhouse.io/x/jobs/999").status_code == 404
+    assert match("https://example.com/careers").status_code == 404
+
+
+def test_profile_comes_from_master_resume(client: TestClient) -> None:
+    profile = client.get("/profile").json()
+    assert profile["first_name"] == "Alex"
+    assert profile["last_name"] == "Example"
+    assert profile["email"] == "alex@example.com"
+    assert profile["linkedin"] == "https://linkedin.com/in/alex-example"
+    assert profile["github"] == "https://github.com/alex-example"
+    assert profile["school"] == "Example Institute of Technology"
+    assert profile["graduation_year"] == 2028

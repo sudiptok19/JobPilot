@@ -32,3 +32,27 @@ cd web && npm install && npm run dev   # dashboard on http://localhost:5173
 Or build the dashboard once (`cd web && npm run build`) and `jobpilot serve` also
 serves it at http://localhost:8000. The API only listens on localhost, because it holds
 your personal data.
+
+## Autofill extension (Chrome)
+
+On a Greenhouse, Lever or Ashby application form, the extension finds the job in your
+JobPilot, fills your details (name, email, phone, LinkedIn, GitHub, school, graduation
+year) and attaches the tailored resume PDF. Every field it filled is highlighted in
+yellow, and the popup lists the questions it left for you. **It never submits:** you
+answer the rest, check everything, and press Submit yourself. It only runs on those
+three sites (never LinkedIn) and only talks to your local JobPilot API.
+
+Load it once as an unpacked extension:
+
+1. Start the API: `uv run jobpilot serve`
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the `extension/` folder of this repo.
+4. Pin JobPilot from the puzzle-piece menu.
+
+Then open an application form, click the JobPilot icon, and use **Fill form**. After
+you submit, click **Mark applied** and the job moves to Applied in the dashboard.
+
+After you change the extension's code, click the reload icon on its card in
+`chrome://extensions`. To try the filling without a real posting, serve the folder
+(`python3 -m http.server 8765 --directory extension`) and open
+http://localhost:8765/tests/fixture-form.html.

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import Engine
 from sqlmodel import Session, col, func, select
 
+from jobpilot.api.profile import Profile, build_profile
 from jobpilot.api.schemas import (
     CoverageOut,
     JobDetail,
@@ -29,6 +30,7 @@ from jobpilot.api.schemas import (
 from jobpilot.api.stats import APPLIED_OR_LATER, compute_stats, followups
 from jobpilot.config import DEFAULT_SETTINGS_PATH, ConfigError, Settings, load_settings
 from jobpilot.jobs.db import Job, JobStatus, get_engine, utcnow
+from jobpilot.jobs.match import find_job_for_url
 from jobpilot.jobs.parse import ParsedJob, get_parsed, parse_job_text
 from jobpilot.jobs.score import score_job
 from jobpilot.llm import LLMError, complete_json
@@ -117,6 +119,21 @@ def _order(sort: str) -> list:
     if sort == "applied":
         return [col(Job.applied_at).desc().nulls_last(), col(Job.id).desc()]
     return [col(Job.score).desc().nulls_last(), newest, col(Job.id).desc()]
+
+
+@router.get("/jobs/match", response_model=JobOut, tags=["extension"])
+def match_job(url: str, session: SessionDep) -> JobOut:
+    """The job for an application page (used by the browser extension)."""
+    job = find_job_for_url(session, url)
+    if job is None:
+        raise HTTPException(404, "This page doesn't match a job in JobPilot")
+    return JobOut.from_job(job)
+
+
+@router.get("/profile", response_model=Profile, tags=["extension"])
+def profile(master: MasterDep, settings: SettingsDep) -> Profile:
+    """Your details for filling application forms. Never sent to the LLM."""
+    return build_profile(master, settings)
 
 
 @router.get("/jobs/{job_id}", response_model=JobDetail, tags=["jobs"])
