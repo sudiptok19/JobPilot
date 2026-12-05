@@ -1,5 +1,25 @@
-# JobPilot settings.
+# JobPilot settings. Every field is optional; missing ones use the defaults in
+# jobpilot/config.py.
 
 # Collector: keep only job titles containing one of these words (case-insensitive,
 # whole words, so "intern" does not match "International").
 title_keywords: [intern, internship, trainee, summer]
+
+# Scoring (jobpilot score). A job that fails eligibility scores 0 and is marked ineligible.
+profile:
+  grad_year: 2028
+  degree: B.Tech CSE
+  # Eligible if the job's location mentions one of these:
+  locations: [India, Kolkata, Bengaluru, Bangalore]
+  remote_ok: true
+  # Remote jobs must be open to one of these regions (or name no region at all):
+  remote_regions: [India, APAC, Asia, Anywhere, Worldwide, Global]
+
+# Out of 100. Change them if the ranking feels off.
+weights:
+  skill_match: 50   # must-have skills you have / all must-haves
+  nice_to_have: 15  # same, for nice-to-haves
+  role_type: 20     # SDE/backend/ML titles score higher than sales/support
+  freshness: 15     # newer postings score higher
+
+freshness_days: 60  # postings this old (or older) get 0 freshness

@@ -52,3 +52,15 @@ def rank_bullets(master: MasterResume, reqs: JDRequirements) -> list[RankedBulle
         score, matched = score_bullet(bullet, reqs)
         ranked.append(RankedBullet(bullet, section, entry, score, tuple(matched)))
     return sorted(ranked, key=lambda r: -r.score)
+
+
+def master_terms(master: MasterResume) -> set[str]:
+    """Everything you can genuinely claim: bullet tags and text, skills, project stacks."""
+    terms: set[str] = set()
+    for _, bullet in master.iter_bullets():
+        terms |= {canonical(t) for t in bullet.tags} | terms_in_text(bullet.text)
+    terms |= {canonical(s) for s in master.skills.all()}
+    for section in ("experience", "projects", "leadership"):
+        for entry in getattr(master, section):
+            terms |= {canonical(s) for s in entry.stack}
+    return terms

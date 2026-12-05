@@ -1,4 +1,4 @@
-"""CLI commands for jobs: collect, add, jobs list."""
+"""CLI commands for jobs: collect, add, score, jobs list, jobs top."""
 
 import asyncio
 from pathlib import Path
@@ -17,8 +17,11 @@ from jobpilot.config import (
 from jobpilot.console import fail, table
 from jobpilot.jobs.collect import CompanyResult, collect_all
 from jobpilot.jobs.db import JobIn, JobStatus, get_engine, list_jobs, upsert_jobs
+from jobpilot.jobs.parse import parse_pending
+from jobpilot.jobs.score import score_all, top_jobs
 from jobpilot.llm import LLMError
 from jobpilot.resume.jd_extract import extract_requirements
+from jobpilot.resume.loader import DEFAULT_MASTER_PATH, MasterResumeError, load_master
 
 jobs_app = typer.Typer(help="Browse collected jobs.")
 
@@ -120,3 +123,66 @@ def list_command(
     ]
     headers = ["ID", "Company", "Title", "Location", "Posted", "Status"]
     typer.echo(table(rows, headers, max_widths=[5, 18, 48, 28, 10, 11]))
+
+
+def score_command(
+    limit: Annotated[
+        int, typer.Option("--limit", help="Parse at most this many new descriptions (LLM calls).")
+    ] = 30,
+    settings_path: Annotated[
+        Path, typer.Option("--settings", help="Settings YAML.")
+    ] = DEFAULT_SETTINGS_PATH,
+    master_path: Annotated[
+        Path, typer.Option("--master", help="Master resume YAML.")
+    ] = DEFAULT_MASTER_PATH,
+) -> None:
+    """Parse new job descriptions (cached) and score every job's fit."""
+    try:
+        settings = load_settings(settings_path)
+        master = load_master(master_path)
+    except (ConfigError, MasterResumeError) as exc:
+        fail(str(exc))
+    with Session(get_engine()) as session:
+        typer.echo("Parsing new job descriptions (each is parsed only once)...")
+        stats = parse_pending(session, limit=limit)
+        typer.echo(
+            f"  parsed {stats.parsed}, reused {stats.reused} identical, failed {stats.failed}"
+            + (f", {stats.remaining} left for next time" if stats.remaining else "")
+        )
+        if stats.stopped_early:
+            typer.secho(f"  stopped early: {stats.stopped_early}", fg=typer.colors.YELLOW)
+        scored, ineligible = score_all(session, master, settings)
+    typer.secho(
+        f"Scored {scored} jobs ({ineligible} ineligible). See them: jobpilot jobs top",
+        fg=typer.colors.GREEN,
+    )
+
+
+@jobs_app.command("top")
+def top_command(
+    n: Annotated[int, typer.Option("--n", "-n", help="How many to show.")] = 15,
+    show_all: Annotated[
+        bool, typer.Option("--all", help="Include jobs you're ineligible for.")
+    ] = False,
+) -> None:
+    """Best-fitting jobs you haven't acted on yet, with why."""
+    with Session(get_engine()) as session:
+        jobs = top_jobs(session, n=n, include_ineligible=show_all)
+        hidden = (
+            0 if jobs or show_all else len(top_jobs(session, n=10_000, include_ineligible=True))
+        )
+    if hidden:
+        typer.echo(
+            f"No eligible jobs: all {hidden} scored jobs fail your eligibility rules "
+            "(see why: jobpilot jobs top --all). Add companies hiring where you can work."
+        )
+        return
+    if not jobs:
+        typer.echo("No scored jobs yet. Run `jobpilot collect` then `jobpilot score`.")
+        return
+    rows = [
+        [f"{j.score:.0f}", str(j.id), j.company, j.title, j.location or "-", j.score_why or ""]
+        for j in jobs
+    ]
+    headers = ["Score", "ID", "Company", "Title", "Location", "Why"]
+    typer.echo(table(rows, headers, max_widths=[5, 5, 14, 40, 22, 60]))

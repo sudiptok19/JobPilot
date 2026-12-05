@@ -15,6 +15,7 @@ import pypdf
 import typst
 
 from jobpilot.models import MasterResume
+from jobpilot.resume.rank import master_terms
 from jobpilot.resume.tailored import TailoredResume
 from jobpilot.resume.terms import canonical, terms_in_text
 
@@ -75,18 +76,6 @@ def compile_pdf(tailored: TailoredResume, template: Path = DEFAULT_TEMPLATE) -> 
 def pdf_text(pdf: bytes) -> tuple[int, str]:
     reader = pypdf.PdfReader(io.BytesIO(pdf))
     return len(reader.pages), "\n".join(page.extract_text() or "" for page in reader.pages)
-
-
-def master_terms(master: MasterResume) -> set[str]:
-    """Everything you can genuinely claim: bullet tags and text, skills, project stacks."""
-    terms: set[str] = set()
-    for _, bullet in master.iter_bullets():
-        terms |= {canonical(t) for t in bullet.tags} | terms_in_text(bullet.text)
-    terms |= {canonical(s) for s in master.skills.all()}
-    for section in ("experience", "projects", "leadership"):
-        for entry in getattr(master, section):
-            terms |= {canonical(s) for s in entry.stack}
-    return terms
 
 
 def keyword_coverage(text: str, must_have: list[str], master: MasterResume) -> Coverage:

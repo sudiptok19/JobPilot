@@ -7,7 +7,7 @@ import typer
 from pydantic import ValidationError
 
 from jobpilot.console import fail
-from jobpilot.jobs.commands import add_command, collect_command, jobs_app
+from jobpilot.jobs.commands import add_command, collect_command, jobs_app, score_command
 from jobpilot.llm import LLMError
 from jobpilot.models import MasterResume
 from jobpilot.resume.jd_extract import extract_requirements
@@ -22,6 +22,7 @@ app.add_typer(resume_app, name="resume")
 app.add_typer(jobs_app, name="jobs")
 app.command("collect")(collect_command)
 app.command("add")(add_command)
+app.command("score")(score_command)
 
 
 @app.callback()

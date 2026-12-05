@@ -16,12 +16,65 @@ class ConfigError(Exception):
     """A settings or companies file is missing or invalid."""
 
 
+class Profile(BaseModel):
+    """What the eligibility gate checks a job against."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    grad_year: int = 2028
+    degree: str = "B.Tech CSE"
+    locations: list[str] = Field(
+        default_factory=lambda: ["India", "Kolkata", "Bengaluru", "Bangalore"],
+        description="A job is eligible if its location mentions one of these.",
+    )
+    remote_ok: bool = True
+    remote_regions: list[str] = Field(
+        default_factory=lambda: ["India", "APAC", "Asia", "Anywhere", "Worldwide", "Global"],
+        description="Remote jobs must be open to one of these (or name no region at all).",
+    )
+
+
+class Weights(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    skill_match: float = 50
+    nice_to_have: float = 15
+    role_type: float = 20
+    freshness: float = 15
+
+
+class RoleTypes(BaseModel):
+    """Words in a job title that make it a better or worse fit (whole words, any case)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    preferred: list[str] = Field(
+        default_factory=lambda: [
+            "software", "sde", "swe", "developer", "engineer", "engineering", "backend",
+            "back-end", "frontend", "front-end", "full-stack", "full stack", "fullstack",
+            "web", "mobile", "machine learning", "ml", "ai", "data engineer", "platform",
+        ]
+    )  # fmt: skip
+    avoided: list[str] = Field(
+        default_factory=lambda: [
+            "sales", "support", "marketing", "finance", "accounting", "recruiting", "recruiter",
+            "hr", "legal", "operations", "operator", "business development", "customer",
+        ]
+    )  # fmt: skip
+
+
 class Settings(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title_keywords: list[str] = Field(
         default_factory=lambda: ["intern", "internship", "trainee", "summer"],
         description="Keep only job titles containing one of these words (case-insensitive).",
+    )
+    profile: Profile = Field(default_factory=Profile)
+    weights: Weights = Field(default_factory=Weights)
+    role_types: RoleTypes = Field(default_factory=RoleTypes)
+    freshness_days: int = Field(
+        default=60, description="Postings this many days old (or older) get 0 freshness."
     )
 
 
