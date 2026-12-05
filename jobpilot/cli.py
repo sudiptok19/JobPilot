@@ -4,11 +4,13 @@ from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
+from pydantic import ValidationError
 
 from jobpilot.llm import LLMError
 from jobpilot.models import MasterResume
 from jobpilot.resume.jd_extract import extract_requirements
 from jobpilot.resume.loader import DEFAULT_MASTER_PATH, MasterResumeError, load_master
+from jobpilot.resume.render import RenderError, render
 from jobpilot.resume.report import DEFAULT_OUTPUT_ROOT, format_report, save
 from jobpilot.resume.tailor import tailor
 
@@ -50,8 +52,9 @@ def tailor_command(
         Path, typer.Option("--master", help="Master resume YAML.")
     ] = DEFAULT_MASTER_PATH,
     out: Annotated[Path, typer.Option("--out", help="Output folder.")] = DEFAULT_OUTPUT_ROOT,
+    no_pdf: Annotated[bool, typer.Option("--no-pdf", help="Skip rendering the PDF.")] = False,
 ) -> None:
-    """Tailor your master resume to a job description."""
+    """Tailor your master resume to a job description and render the PDF."""
     if not jd.is_file():
         _fail(f"Job description file not found: {jd}")
     try:
@@ -67,6 +70,52 @@ def tailor_command(
     for warning in tailored.warnings:
         typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
     typer.secho(f"\nSaved {path}", fg=typer.colors.GREEN)
+    if not no_pdf:
+        _render_and_report(path, master)
+
+
+@app.command("render")
+def render_command(
+    tailored_json: Annotated[Path, typer.Argument(help="A tailored.json from `jobpilot tailor`.")],
+    master_path: Annotated[
+        Path, typer.Option("--master", help="Master resume YAML.")
+    ] = DEFAULT_MASTER_PATH,
+) -> None:
+    """Render (or re-render) a tailored.json to PDF, e.g. after editing it by hand."""
+    if not tailored_json.is_file():
+        _fail(f"File not found: {tailored_json}")
+    try:
+        master = load_master(master_path)
+    except MasterResumeError as exc:
+        _fail(str(exc))
+    _render_and_report(tailored_json, master)
+
+
+def _render_and_report(tailored_json: Path, master: MasterResume) -> None:
+    try:
+        result = render(tailored_json, master)
+    except (RenderError, ValidationError) as exc:
+        _fail(str(exc))
+    if result.one_page:
+        typer.secho(f"PDF: {result.pdf_path} (1 page)", fg=typer.colors.GREEN)
+    else:
+        typer.secho(
+            f"PDF: {result.pdf_path} has {result.pages} pages. Trim it: fewer bullets per "
+            "entry or fewer entries (edit tailored.json, then `jobpilot render`).",
+            fg=typer.colors.RED,
+        )
+    coverage = result.coverage
+    color = typer.colors.GREEN if not coverage.missing else typer.colors.YELLOW
+    typer.secho(coverage.summary(), fg=color)
+    if coverage.missing:
+        typer.echo(
+            "  You have these but they're not on this page: consider a bullet that shows them."
+        )
+    if coverage.not_in_master:
+        typer.echo(
+            f"  Not in your master resume (a learning to-do, don't add it): "
+            f"{', '.join(coverage.not_in_master)}"
+        )
 
 
 def _fail(message: str) -> NoReturn:

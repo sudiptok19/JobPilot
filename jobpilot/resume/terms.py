@@ -41,6 +41,8 @@ SYNONYMS: dict[str, str] = {
     "ci/cd": "ci",
     "cicd": "ci",
     "dsa": "data-structures-and-algorithms",
+    "data-structures": "data-structures-and-algorithms",
+    "data-structures-and-algorithm": "data-structures-and-algorithms",
     "data-structures-&-algorithms": "data-structures-and-algorithms",
     "oop": "object-oriented-programming",
     "oops": "object-oriented-programming",
