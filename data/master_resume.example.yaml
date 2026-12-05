@@ -26,6 +26,7 @@ basics:
 education:
   - school: Example Institute of Technology
     degree: B.Tech in Computer Science and Engineering
+    location: Kolkata, West Bengal
     start: 2024-08
     end: 2028-06
     score: "CGPA 8.7/10"
@@ -53,6 +54,7 @@ projects:
     start: 2025-01
     end: 2025-03
     link: github.com/alex-example/taskflow
+    stack: [React, Node.js, Express, JWT]
     bullets:
       - id: taskflow-1
         text: Built a Kanban task manager with a React front end and a Node.js/Express REST API
@@ -91,6 +93,18 @@ projects:
         tags: [hackathon, teamwork]
         priority: 2
 
+leadership:
+  - id: coding-club
+    title: Core Member
+    org: College Coding Club
+    start: 2025-08
+    end: present
+    bullets:
+      - id: coding-club-1
+        text: Ran weekly peer sessions on data structures for 30+ first-year students
+        tags: [dsa, mentoring, leadership, communication]
+        priority: 2
+
 achievements:
   - id: ach-leetcode
     text: Solved 400+ problems on LeetCode; contest rating 1750
@@ -101,8 +115,16 @@ achievements:
     tags: [c, teaching, communication]
     priority: 3
 
+certifications:
+  - name: Introduction to Machine Learning
+    issuer: NPTEL
+    date: 2025-11
+    link: example.com/certificate/123
+
 skills:
   languages: [Python, JavaScript, C, SQL]
   frameworks: [React, Node.js, Express, Flask, FastAPI, PyTorch]
-  tools: [Git, Docker, PostgreSQL, GitHub Actions, Linux]
-  concepts: [REST APIs, Data Structures and Algorithms, OOP, Machine Learning]
+  databases: [PostgreSQL]
+  tools: [Git, Docker, GitHub Actions, Linux]
+  concepts: [REST APIs, Machine Learning]
+  coursework: [Data Structures and Algorithms, OOP, DBMS, Operating Systems]

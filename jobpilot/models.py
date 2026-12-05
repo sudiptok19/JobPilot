@@ -64,7 +64,8 @@ class Basics(StrictModel):
 class Education(StrictModel):
     school: NonEmptyStr
     degree: NonEmptyStr
-    start: YearMonth
+    location: str | None = None
+    start: YearMonth | None = None
     end: YearMonth | None = None
     score: str | None = None
 
@@ -77,7 +78,7 @@ class Bullet(StrictModel):
 
 
 class Entry(StrictModel):
-    """A project, job, internship or hackathon."""
+    """A project, job, internship, hackathon or leadership/volunteer role."""
 
     id: NonEmptyStr
     title: NonEmptyStr
@@ -85,17 +86,37 @@ class Entry(StrictModel):
     start: YearMonth | None = None
     end: YearMonth | None = None
     link: str | None = None
+    stack: list[str] = Field(default_factory=list, description="Tech shown next to the title")
     bullets: list[Bullet] = Field(min_length=1)
+
+
+class Certification(StrictModel):
+    name: NonEmptyStr
+    issuer: str | None = None
+    date: YearMonth | None = None
+    link: str | None = None
 
 
 class Skills(StrictModel):
     languages: list[str] = Field(default_factory=list)
     frameworks: list[str] = Field(default_factory=list)
+    databases: list[str] = Field(default_factory=list)
     tools: list[str] = Field(default_factory=list)
     concepts: list[str] = Field(default_factory=list)
+    coursework: list[str] = Field(default_factory=list)
 
     def all(self) -> list[str]:
-        return [*self.languages, *self.frameworks, *self.tools, *self.concepts]
+        return [
+            *self.languages,
+            *self.frameworks,
+            *self.databases,
+            *self.tools,
+            *self.concepts,
+            *self.coursework,
+        ]
+
+
+ENTRY_SECTIONS = ("experience", "projects", "leadership")
 
 
 Loc = tuple[str | int, ...]
@@ -106,13 +127,15 @@ class MasterResume(StrictModel):
     education: list[Education] = Field(min_length=1)
     experience: list[Entry] = Field(default_factory=list)
     projects: list[Entry] = Field(default_factory=list)
+    leadership: list[Entry] = Field(default_factory=list)
     achievements: list[Bullet] = Field(default_factory=list)
+    certifications: list[Certification] = Field(default_factory=list)
     skills: Skills = Field(default_factory=Skills)
 
     def iter_bullets(self) -> list[tuple[Loc, Bullet]]:
         """Every bullet in the file, with its location (e.g. ("projects", 0, "bullets", 1))."""
         found: list[tuple[Loc, Bullet]] = []
-        for section in ("experience", "projects"):
+        for section in ENTRY_SECTIONS:
             entries: list[Entry] = getattr(self, section)
             for i, entry in enumerate(entries):
                 for j, bullet in enumerate(entry.bullets):
@@ -133,10 +156,10 @@ class MasterResume(StrictModel):
         )
         _raise_on_duplicates(
             "duplicate_entry_id",
-            "Duplicate entry id '{id}': project/experience ids must be unique",
+            "Duplicate entry id '{id}': experience/project/leadership ids must be unique",
             [
                 (entry.id, (section, i, "id"))
-                for section in ("experience", "projects")
+                for section in ENTRY_SECTIONS
                 for i, entry in enumerate(getattr(self, section))
             ],
         )

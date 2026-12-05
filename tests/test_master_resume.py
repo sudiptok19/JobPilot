@@ -50,6 +50,7 @@ def line_of(text: str, needle: str, occurrence: int = 1) -> int:
 def test_example_file_is_valid() -> None:
     master = load_master(EXAMPLE)
     assert len(master.projects) == 2
+    assert master.projects[0].stack == ["React", "Node.js", "Express", "JWT"]
     assert len(master.bullet_by_id()) == len(master.iter_bullets())
 
 
@@ -82,6 +83,35 @@ def test_duplicate_bullet_id_reports_both_lines(tmp_path: Path) -> None:
     assert "Duplicate bullet id 'alpha-1'" in msg
     assert f"line {line_of(text, 'id: alpha-1', 1)}:" in msg
     assert f"line {line_of(text, 'id: alpha-1', 2)}:" in msg
+
+
+def test_leadership_bullets_are_counted_and_checked(tmp_path: Path) -> None:
+    text = MINIMAL + (
+        "leadership:\n"
+        "  - id: club\n"
+        "    title: Core Member\n"
+        "    bullets:\n"
+        "      - id: alpha-1\n"
+        "        text: Ran sessions\n"
+    )
+    with pytest.raises(MasterResumeError, match="Duplicate bullet id 'alpha-1'"):
+        load_master(write(tmp_path, text))
+
+
+def test_certifications_and_skill_groups(tmp_path: Path) -> None:
+    text = MINIMAL + (
+        "certifications:\n"
+        "  - name: Power BI for Beginners\n"
+        "    issuer: Simplilearn\n"
+        "    date: 2026-10\n"
+        "skills:\n"
+        "  languages: [Python]\n"
+        "  databases: [MySQL]\n"
+        "  coursework: [DBMS]\n"
+    )
+    master = load_master(write(tmp_path, text))
+    assert master.certifications[0].date == "2026-10"
+    assert master.skills.all() == ["Python", "MySQL", "DBMS"]
 
 
 def test_duplicate_id_across_sections(tmp_path: Path) -> None:

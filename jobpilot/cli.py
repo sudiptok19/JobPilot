@@ -49,12 +49,14 @@ def _summary(master: MasterResume) -> str:
         ("Education", len(master.education)),
         ("Experience", len(master.experience)),
         ("Projects", len(master.projects)),
+        ("Leadership", len(master.leadership)),
         ("Achievements", len(master.achievements)),
+        ("Certifications", len(master.certifications)),
         ("Bullets", f"{len(bullets)} ({top} priority-1)"),
         ("Distinct tags", len(tags)),
         ("Skills", len(master.skills.all())),
     ]
-    return "\n".join(f"  {label:<14}{value}" for label, value in rows)
+    return "\n".join(f"  {label:<16}{value}" for label, value in rows)
 
 
 if __name__ == "__main__":
