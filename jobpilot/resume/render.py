@@ -53,7 +53,7 @@ class RenderResult:
 
 
 def pdf_filename(name: str, company: str) -> str:
-    """'Sudipta Karmakar', 'Acme Labs' -> 'Sudipta_Karmakar_Resume_Acme_Labs.pdf'."""
+    """'Alex Example', 'Acme Labs' -> 'Alex_Example_Resume_Acme_Labs.pdf'."""
 
     def clean(s: str) -> str:
         return re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_") or "Unknown"

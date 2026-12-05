@@ -19,13 +19,17 @@ tracks applications, and autofills application forms. The human always submits.
 ## Commands
 
 - `uv run jobpilot --help` — CLI entry point (`jobpilot/cli.py`, Typer)
+- `uv run jobpilot demo [--serve]` — whole pipeline on fake data with a fake LLM (no key)
+- `uv run jobpilot serve` — API on localhost:8000; `npm run dev` in `web/` for the dashboard
 - `uv run pytest` — run tests
 - `uv run ruff check .` / `uv run ruff format .` — lint / format
 
 ## Layout
 
-- `jobpilot/` — Python package: `cli.py`, `resume/`, `jobs/`, `api/`
+- `jobpilot/` — Python package: `cli.py`, `llm.py`, `demo.py`, `resume/`, `jobs/`, `api/`
+- `web/` — React + Vite + TypeScript + Tailwind dashboard
+- `extension/` — Chrome MV3 autofill extension (must never click or submit)
 - `data/` — `master_resume.yaml` (personal, gitignored) and `jobpilot.db` (gitignored)
 - `templates/` — Typst resume template
-- `tests/` — pytest tests
+- `tests/` — pytest tests (also runs the extension's Node tests)
 - Secrets live in `.env` (gitignored); see `.env.example`.

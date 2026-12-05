@@ -106,7 +106,7 @@ def test_broken_template_raises_render_error(tailored: TailoredResume, tmp_path:
 @pytest.mark.parametrize(
     ("name", "company", "expected"),
     [
-        ("Sudipta Karmakar", "Acme Labs", "Sudipta_Karmakar_Resume_Acme_Labs.pdf"),
+        ("Alex Example", "Acme Labs", "Alex_Example_Resume_Acme_Labs.pdf"),
         ("Ana Maria Lopez", "X.ai (India)", "Ana_Lopez_Resume_X_ai_India.pdf"),
         ("Cher", "Bright/Lane", "Cher_Resume_Bright_Lane.pdf"),
     ],

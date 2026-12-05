@@ -1,18 +1,19 @@
 """JobPilot command-line interface."""
 
+import os
 from pathlib import Path
 from typing import Annotated
 
 import typer
 from pydantic import ValidationError
 
-from jobpilot.console import fail
+from jobpilot.console import fail, table
 from jobpilot.jobs.commands import add_command, collect_command, jobs_app, score_command
 from jobpilot.llm import LLMError
 from jobpilot.models import MasterResume
 from jobpilot.resume.jd_extract import extract_requirements
 from jobpilot.resume.loader import DEFAULT_MASTER_PATH, MasterResumeError, load_master
-from jobpilot.resume.render import RenderError, render
+from jobpilot.resume.render import RenderError, RenderResult, render
 from jobpilot.resume.report import DEFAULT_OUTPUT_ROOT, format_report, save
 from jobpilot.resume.tailor import tailor
 
@@ -102,6 +103,10 @@ def _render_and_report(tailored_json: Path, master: MasterResume) -> None:
         result = render(tailored_json, master)
     except (RenderError, ValidationError) as exc:
         fail(str(exc))
+    _render_report(result)
+
+
+def _render_report(result: RenderResult) -> None:
     if result.one_page:
         typer.secho(f"PDF: {result.pdf_path} (1 page)", fg=typer.colors.GREEN)
     else:
@@ -122,6 +127,34 @@ def _render_and_report(tailored_json: Path, master: MasterResume) -> None:
             f"  Not in your master resume (a learning to-do, don't add it): "
             f"{', '.join(coverage.not_in_master)}"
         )
+
+
+@app.command("demo")
+def demo_command(
+    serve: Annotated[
+        bool, typer.Option("--serve", help="Then open the dashboard on the demo data.")
+    ] = False,
+    port: Annotated[int, typer.Option(help="Port for --serve.")] = 8000,
+) -> None:
+    """Try JobPilot on made-up jobs with a fake LLM: no API key, nothing personal."""
+    from jobpilot.demo import DEMO_DB_PATH, DEMO_ROOT, run_demo
+
+    typer.echo("Demo: 5 made-up postings, the example resume, and a fake offline LLM.\n")
+    result = run_demo()
+    rows = [
+        [f"{j.score:.0f}" if j.score is not None else "-", j.company, j.title, j.score_why or ""]
+        for j in result.ranked
+    ]
+    typer.echo(table(rows, ["Score", "Company", "Title", "Why"], max_widths=[5, 24, 40, 70]))
+    typer.echo(f"\nBest fit: {result.best.title} at {result.best.company}")
+    _render_report(result.tailored.render)
+    typer.echo(f"\nAll demo files are in {DEMO_ROOT}/ ({result.llm_calls} fake LLM calls, $0).")
+    if serve:
+        os.environ["JOBPILOT_DB"] = str(DEMO_DB_PATH)
+        os.environ["JOBPILOT_DEMO"] = "1"
+        serve_command(port=port, reload=False)
+    else:
+        typer.echo("Next: `jobpilot demo --serve` to click around the dashboard on this data.")
 
 
 @app.command("serve")

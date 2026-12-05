@@ -12,6 +12,6 @@ def test_hello_default() -> None:
 
 
 def test_hello_with_name() -> None:
-    result = runner.invoke(app, ["hello", "--name", "Sudipta"])
+    result = runner.invoke(app, ["hello", "--name", "Alex"])
     assert result.exit_code == 0
-    assert "Hello Sudipta" in result.output
+    assert "Hello Alex" in result.output

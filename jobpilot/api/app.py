@@ -5,6 +5,7 @@ for the web dashboard. It only ever listens on localhost: it holds your personal
 """
 
 import hashlib
+import os
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Annotated
@@ -259,12 +260,24 @@ def _find(session: Session, job_id: int) -> Job:
 # --- app ----------------------------------------------------------------------------------
 
 
+def _use_demo_data(app: FastAPI) -> None:
+    """`jobpilot demo --serve`: the example resume, the fake LLM, demo output folder."""
+    from jobpilot.demo import DEMO_MASTER_PATH, DEMO_ROOT, DemoLLM
+
+    llm = DemoLLM()
+    app.dependency_overrides[get_llm] = lambda: llm
+    app.dependency_overrides[get_master] = lambda: load_master(DEMO_MASTER_PATH)
+    app.dependency_overrides[get_output_root] = lambda: DEMO_ROOT
+
+
 def create_app(engine: Engine | None = None) -> FastAPI:
     app = FastAPI(
         title="JobPilot",
         description="Track internships, tailor resumes, follow up. Local use only.",
     )
     app.state.engine = engine or get_engine()
+    if os.environ.get("JOBPILOT_DEMO"):
+        _use_demo_data(app)
     app.include_router(router)
     app.include_router(router, prefix="/api", include_in_schema=False)
     if WEB_DIST.is_dir():  # built dashboard (npm run build): served at /
