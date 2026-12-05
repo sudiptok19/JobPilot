@@ -1,12 +1,16 @@
 """JobPilot command-line interface."""
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, NoReturn
 
 import typer
 
+from jobpilot.llm import LLMError
 from jobpilot.models import MasterResume
+from jobpilot.resume.jd_extract import extract_requirements
 from jobpilot.resume.loader import DEFAULT_MASTER_PATH, MasterResumeError, load_master
+from jobpilot.resume.report import DEFAULT_OUTPUT_ROOT, format_report, save
+from jobpilot.resume.tailor import tailor
 
 app = typer.Typer(help="JobPilot: find internships, tailor your resume, track applications.")
 resume_app = typer.Typer(help="Work with your master resume.")
@@ -34,10 +38,40 @@ def resume_check(
     try:
         master = load_master(path)
     except MasterResumeError as exc:
-        typer.secho(str(exc), fg=typer.colors.RED, err=True)
-        raise typer.Exit(code=1) from None
+        _fail(str(exc))
     typer.secho(f"OK: {path} is valid.", fg=typer.colors.GREEN)
     typer.echo(_summary(master))
+
+
+@app.command("tailor")
+def tailor_command(
+    jd: Annotated[Path, typer.Option("--jd", help="Job description text file.")],
+    master_path: Annotated[
+        Path, typer.Option("--master", help="Master resume YAML.")
+    ] = DEFAULT_MASTER_PATH,
+    out: Annotated[Path, typer.Option("--out", help="Output folder.")] = DEFAULT_OUTPUT_ROOT,
+) -> None:
+    """Tailor your master resume to a job description."""
+    if not jd.is_file():
+        _fail(f"Job description file not found: {jd}")
+    try:
+        master = load_master(master_path)
+        typer.echo("Reading the job description...")
+        reqs = extract_requirements(jd.read_text(encoding="utf-8"))
+        typer.echo("Choosing and rephrasing bullets...")
+        tailored = tailor(master, reqs)
+    except (MasterResumeError, LLMError, ValueError) as exc:
+        _fail(str(exc))
+    path = save(tailored, out)
+    typer.echo("\n" + format_report(tailored))
+    for warning in tailored.warnings:
+        typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
+    typer.secho(f"\nSaved {path}", fg=typer.colors.GREEN)
+
+
+def _fail(message: str) -> NoReturn:
+    typer.secho(message, fg=typer.colors.RED, err=True)
+    raise typer.Exit(code=1)
 
 
 def _summary(master: MasterResume) -> str:
