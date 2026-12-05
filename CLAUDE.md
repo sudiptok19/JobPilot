@@ -10,6 +10,9 @@ tracks applications, and autofills application forms. The human always submits.
 2. The resume tailor may only select/reorder/rephrase bullets from
    `data/master_resume.yaml`. It must never add skills, tools, numbers or claims.
 3. All LLM calls go through `jobpilot/llm.py`.
+   The provider is Google Gemini (free tier) via the `google-genai` SDK; model names
+   come from `.env` (`JOBPILOT_MODEL`, `JOBPILOT_FAST_MODEL`). Never send `basics`
+   (name, email, phone, links) to the LLM: free-tier prompts may be used by Google.
 4. Every feature gets pytest tests; run `uv run pytest` before saying you're done.
 5. Use type hints everywhere and keep functions small.
 

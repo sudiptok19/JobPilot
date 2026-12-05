@@ -7,6 +7,9 @@ resume, tracks every application and follow-up in a dashboard, and autofills
 application forms so that you can review them and click Submit yourself. It never
 automates LinkedIn and never submits anything on your behalf.
 
+It uses the free tier of the Google Gemini API: get a key at
+https://aistudio.google.com/apikey and put it in `.env` (see `.env.example`).
+
 ## Quick start
 
 ```bash
